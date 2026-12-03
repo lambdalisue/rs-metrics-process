@@ -85,7 +85,12 @@ jobs:
         run: |
           rustup update
           rustup component add llvm-tools-preview
-          cargo install cargo-llvm-cov
+      # The cache above restores ~/.cargo/bin without cargo's install metadata,
+      # so `cargo install` refuses to overwrite a restored cargo-llvm-cov.
+      # install-action drops a prebuilt binary in place regardless.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
       - name: Toolchain info
         run: |
           rustc --version
