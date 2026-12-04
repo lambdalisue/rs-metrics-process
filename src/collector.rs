@@ -13,7 +13,7 @@
 
 #[cfg_attr(target_os = "macos", path = "implementation/macos.rs")]
 #[cfg_attr(target_os = "linux", path = "implementation/linux.rs")]
-#[cfg_attr(target_os = "windows", path = "implementation/windows.rs")]
+#[cfg_attr(target_os = "windows", path = "implementation/windows/mod.rs")]
 #[cfg_attr(target_os = "freebsd", path = "implementation/freebsd.rs")]
 #[cfg_attr(target_os = "openbsd", path = "implementation/openbsd.rs")]
 #[allow(unused_attributes)]

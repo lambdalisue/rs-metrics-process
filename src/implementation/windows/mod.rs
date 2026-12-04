@@ -1,7 +1,13 @@
-use std::mem::{size_of, MaybeUninit};
-use windows::{Win32::Foundation::*, Win32::System::ProcessStatus::*, Win32::System::Threading::*};
+use std::mem::size_of;
 
 use super::Metrics;
+
+#[allow(nonstandard_style, clippy::upper_case_acronyms)]
+mod bindings;
+use bindings::{
+    GetCurrentProcess, GetProcessHandleCount, GetProcessMemoryInfo, GetProcessTimes, FILETIME,
+    PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+};
 
 /// Collect metrics.
 ///
@@ -24,26 +30,25 @@ pub fn collect() -> Metrics {
     unsafe {
         let h = GetCurrentProcess();
         let (start_time_seconds, cpu_seconds_total) = {
-            let mut creationtime = MaybeUninit::uninit();
-            let mut _exittime = MaybeUninit::uninit();
-            let mut kerneltime = MaybeUninit::uninit();
-            let mut usertime = MaybeUninit::uninit();
+            let mut creationtime = FILETIME::default();
+            let mut _exittime = FILETIME::default();
+            let mut kerneltime = FILETIME::default();
+            let mut usertime = FILETIME::default();
             let ret = GetProcessTimes(
                 h,
-                creationtime.as_mut_ptr(),
-                _exittime.as_mut_ptr(),
-                kerneltime.as_mut_ptr(),
-                usertime.as_mut_ptr(),
+                &mut creationtime,
+                &mut _exittime,
+                &mut kerneltime,
+                &mut usertime,
             );
-            if ret.is_ok() {
+            if ret != 0 {
                 // `creationtime` and `_exittime` are points in time expressed as the amount of time that
                 // has elapsed since midnight on January 1, 1601 in 100 nanosecond time units.
-                let start_time_seconds =
-                    filetime_to_unix_epoch_in_seconds(creationtime.assume_init());
+                let start_time_seconds = filetime_to_unix_epoch_in_seconds(creationtime);
                 // `kerneltime` and `usertime` are amounts of time in 100 nanosecond time units.
                 let cpu_seconds_total = {
-                    let stime = filetime_to_seconds(kerneltime.assume_init());
-                    let utime = filetime_to_seconds(usertime.assume_init());
+                    let stime = filetime_to_seconds(kerneltime);
+                    let utime = filetime_to_seconds(usertime);
                     stime + utime
                 };
                 (Some(start_time_seconds as u64), Some(cpu_seconds_total))
@@ -58,15 +63,14 @@ pub fn collect() -> Metrics {
             // We need to use PROCESS_MEMORY_COUNTERS_EX but GetProcessMemoryInfoEx is not provided
             // thus we need to cast PROCESS_MEMORY_COUNTERS_EX into PROCESS_MEMORY_COUNTERS to use
             // it with GetProcessMemoryInfo.
-            let memcounters = {
-                let m = &PROCESS_MEMORY_COUNTERS_EX::default();
-                m as *const _ as *mut PROCESS_MEMORY_COUNTERS
-            };
+            let mut memcounters = PROCESS_MEMORY_COUNTERS_EX::default();
             let cb = size_of::<PROCESS_MEMORY_COUNTERS_EX>();
-            let ret = GetProcessMemoryInfo(h, memcounters, cb as u32);
-            if ret.is_ok() {
-                let memcounters = memcounters as *const _ as *const PROCESS_MEMORY_COUNTERS_EX;
-                let &memcounters = &*memcounters;
+            let ret = GetProcessMemoryInfo(
+                h,
+                &mut memcounters as *mut _ as *mut PROCESS_MEMORY_COUNTERS,
+                cb as u32,
+            );
+            if ret != 0 {
                 (
                     Some(memcounters.PrivateUsage as u64),
                     Some(memcounters.WorkingSetSize as u64),
@@ -81,7 +85,7 @@ pub fn collect() -> Metrics {
         let open_fds = {
             let mut handlecount = 0;
             let ret = GetProcessHandleCount(h, &mut handlecount);
-            if ret.is_ok() {
+            if ret != 0 {
                 Some(handlecount as u64)
             } else {
                 None

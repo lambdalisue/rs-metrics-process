@@ -1,6 +1,6 @@
 [package]
 name = "metrics-process"
-version = "2.4.3"
+version = "3.0.0"
 authors = ["Alisue <lambdalisue@gmail.com>"]
 edition = "2018"
 
@@ -33,7 +33,7 @@ use-gauge-on-cpu-seconds-total = []
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-metrics = { version = "0.24.0", optional = true }
+metrics = { version = "0.25", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libproc = "0.15.0"
@@ -51,16 +51,13 @@ libc = "0.2.159"
 [target.'cfg(target_os = "openbsd")'.dependencies]
 libc = "0.2.159"
 
-[target.'cfg(target_os = "windows")'.dependencies.windows]
-version = "0.62.1"
-features = [
-  "Win32_Foundation",
-  "Win32_System_Threading",
-  "Win32_System_ProcessStatus",
-]
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-link = "0.101"
 
 [dev-dependencies]
 assert_matches = "1.5.0"
 axum = "0.8.1"
-metrics-exporter-prometheus = "0.18.1"
+metrics-exporter-prometheus = "0.19"
+similar-asserts = "2.0.0"
 tokio = { version = "1.20.1", features = ["full"] }
+windows-bindgen = "0.101"
