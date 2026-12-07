@@ -37,7 +37,7 @@ metrics = { version = "0.25", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libproc = "0.15.0"
-mach2 = "0.7"
+mach2 = "0.8"
 once_cell = "1.13.1"
 rlimit = "0.12.0"
 
