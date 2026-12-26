@@ -63,10 +63,36 @@ jobs:
         run: |
           cargo clippy --features use-gauge-on-cpu-seconds-total --all-targets
 
+  # The macOS code, on Linux: compiled and linted for its target, never run.
+  # The library alone, as a dependency of the tests builds C code for macOS,
+  # which takes Apple's compiler; macos.yml builds and runs the tests.
+  check-macos:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update local toolchain
+        run: |
+          rustup update
+          rustup component add clippy
+          rustup target add "$TARGET"
+      - name: Toolchain info
+        run: |
+          rustc --version
+          cargo --version --verbose
+          cargo clippy --version
+      - name: Clippy check
+        run: |
+          cargo clippy --all-features --target "$TARGET"
+      - name: Clippy check (use-gauge-on-cpu-seconds-total)
+        run: |
+          cargo clippy --features use-gauge-on-cpu-seconds-total --target "$TARGET"
+
   test:
     strategy:
       matrix:
-        runner: [ubuntu-latest, macos-latest, windows-latest]
+        runner: [ubuntu-latest, windows-latest]
     env:
       RUNNER: ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}

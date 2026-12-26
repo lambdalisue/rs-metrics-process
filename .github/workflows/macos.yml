@@ -1,0 +1,66 @@
+name: Test (macOS)
+
+# The tests on a Mac, only for a pull request that can change what they see:
+# the shared code, the macOS implementation or the dependencies. test.yml
+# compiles the macOS code on Linux for every pull request.
+on:
+  pull_request:
+    paths:
+      - Cargo.toml
+      - src/**
+      - "!src/implementation/**"
+      - src/implementation/macos.rs
+      - tests/**
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        runner: [macos-latest]
+    env:
+      RUNNER: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+      - name: Update local toolchain
+        run: |
+          rustup update
+          rustup component add llvm-tools-preview
+      # The cache above restores ~/.cargo/bin without cargo's install metadata,
+      # so `cargo install` refuses to overwrite a restored cargo-llvm-cov.
+      # install-action drops a prebuilt binary in place regardless.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - name: Toolchain info
+        run: |
+          rustc --version
+          cargo --version --verbose
+          cargo llvm-cov --version
+      - name: Test
+        run: |
+          cargo llvm-cov --all-features --lcov --output-path lcov.info
+      - name: Test (use-gauge-on-cpu-seconds-total)
+        run: |
+          cargo llvm-cov --features use-gauge-on-cpu-seconds-total --lcov --output-path lcov.use-gauge-on-cpu-seconds-total.info
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info,lcov.use-gauge-on-cpu-seconds-total.info
+          env_vars: RUNNER
