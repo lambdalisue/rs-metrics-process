@@ -1,15 +1,8 @@
 //! Raw metrics for the running process.
 //!
-//! This module contains the implementation to collect the Prometheus metrics for the
-//! running process.  This can be useful to export these metrics via custom mechanisms
-//! rather than via the [metrics] crate.
-//!
-//! Use the [`collect`] function to create a snapshot of the current metrics.
-//!
-//! To export these metrics via the [metrics] crate however it is recommended to use the
-//! [`Collector`] struct.
-//!
-//! [`Collector`]: crate::Collector
+//! Use [`collect`] to create a snapshot for a custom exporter. The built-in
+//! integrations use the same snapshot with `Collector` (feature `metrics-rs`)
+//! and `OpenTelemetryCollector` (feature `opentelemetry`).
 
 #[cfg_attr(target_os = "macos", path = "implementation/macos.rs")]
 #[cfg_attr(target_os = "linux", path = "implementation/linux.rs")]

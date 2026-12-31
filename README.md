@@ -8,13 +8,14 @@
 # ⏱ metrics-process
 
 This crate provides a [Prometheus]-style [process metrics] collector for the
-[metrics] crate, supporting Linux, macOS, Windows, and FreeBSD. The original
+[metrics] and [OpenTelemetry] crates, supporting Linux, macOS, Windows, and FreeBSD. The original
 collector code was manually rewritten in Rust from the official Prometheus
 client for Go ([client_golang]), \*BSD support code was written from scratch.
 
 [Prometheus]: https://prometheus.io/
 [process metrics]: https://prometheus.io/docs/instrumenting/writing_clientlibs/#process-metrics
 [metrics]: https://crates.io/crates/metrics
+[OpenTelemetry]: https://crates.io/crates/opentelemetry
 
 ## Supported Metrics
 
@@ -65,11 +66,15 @@ tested and we cannot guarantee its correctness.
 
 ## Usage
 
+### metrics-rs
+
 Use this crate with [metrics-exporter-prometheus] as an exporter like:
 
 [metrics-exporter-prometheus]: https://crates.io/crates/metrics-exporter-prometheus
 
 ```rust,no_run
+# #[cfg(feature = "metrics-rs")]
+# {
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -90,6 +95,7 @@ loop {
     collector.collect();
     thread::sleep(Duration::from_millis(750));
 }
+# }
 ```
 
 Or with [axum] (or any web application framework you like) to collect metrics
@@ -100,9 +106,11 @@ whenever the `/metrics` endpoint is invoked like:
 ```rust,no_run
 use axum::{routing::get, Router};
 use metrics_exporter_prometheus::PrometheusBuilder;
+# #[cfg(feature = "metrics-rs")]
 use metrics_process::Collector;
 use tokio::net::TcpListener;
 
+# #[cfg(feature = "metrics-rs")]
 #[tokio::main]
 async fn main() {
     let builder = PrometheusBuilder::new();
@@ -125,6 +133,35 @@ async fn main() {
     let listener = TcpListener::bind("127.0.0.1:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
+# #[cfg(not(feature = "metrics-rs"))]
+# fn main() {}
+```
+
+### OpenTelemetry
+
+Enable `opentelemetry` to use your application's [OpenTelemetry] meter.
+You can disable the default `metrics-rs` feature if you only use OpenTelemetry.
+
+```toml
+metrics-process = { version = "3", default-features = false, features = ["opentelemetry"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["metrics"] }
+```
+
+Create one collector per meter and prefix after configuring the meter provider.
+Keep the collector alive and call `collect()` periodically or just before a
+scrape. Each call reads one snapshot for all instruments. With the default
+settings of `opentelemetry-prometheus`, an empty prefix produces the metric
+names listed above.
+
+```rust,no_run
+# #[cfg(feature = "opentelemetry")]
+# {
+use metrics_process::OpenTelemetryCollector;
+
+let meter = opentelemetry::global::meter("my-app");
+let collector = OpenTelemetryCollector::new(&meter, "");
+collector.collect();
+# }
 ```
 
 ## Features
@@ -136,6 +173,7 @@ This crate offers the following features:
 | `dummy`                           | Enables a dummy collector that returns an empty `Metrics` on non-supported platforms.                                                               |
 | `use-gauge-on-cpu-seconds-total`  | Use a Gauge on `process_cpu_seconds_total` metrics instead of Counter to represent `f64` value. This is a previous behavior prior to version 2.0.0. |
 | `metrics-rs` (enabled by default) | Enables the [metrics] integration. Can be removed to reduce dependencies if unused.
+| `opentelemetry`                   | Enables the [OpenTelemetry] integration. |
 
 # License
 
