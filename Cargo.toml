@@ -23,6 +23,8 @@ all-features = true
 default = ["metrics-rs"]
 # Enable the metrics-rs collector integration.
 metrics-rs = ["dep:metrics"]
+# Enable the OpenTelemetry collector integration.
+opentelemetry = ["dep:opentelemetry"]
 # Enable a `dummy` collector that always return an empty `Metrics` for non supported platforms
 dummy = []
 # Use a Gauge on `process_cpu_seconds_total` metrics instead of Counter to represent f64 value.
@@ -34,6 +36,7 @@ use-gauge-on-cpu-seconds-total = []
 
 [dependencies]
 metrics = { version = "0.25", optional = true }
+opentelemetry = { version = "0.33", default-features = false, features = ["metrics"], optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libproc = "0.15.0"
@@ -58,6 +61,9 @@ windows-link = "0.101"
 assert_matches = "1.5.0"
 axum = "0.8.1"
 metrics-exporter-prometheus = "0.19"
+opentelemetry-prometheus = "0.33"
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics"] }
+prometheus = { version = "0.14", default-features = false }
 similar-asserts = "2.0.0"
 tokio = { version = "1.20.1", features = ["full"] }
 windows-bindgen = "0.104"

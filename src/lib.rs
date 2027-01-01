@@ -1,6 +1,11 @@
 #![doc = include_str!("../README.md")]
 pub mod collector;
 
+#[cfg(feature = "opentelemetry")]
+mod otel;
+#[cfg(feature = "opentelemetry")]
+pub use otel::OpenTelemetryCollector;
+
 #[cfg(feature = "metrics-rs")]
 use std::sync::Arc;
 
